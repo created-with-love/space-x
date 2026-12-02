@@ -21,6 +21,16 @@ const nextConfig: NextConfig = {
       { protocol: 'https', hostname: 'i.ytimg.com', pathname: '/vi/**' },
     ],
   },
+  async headers() {
+    // Static media in /public isn't content-hashed, so Vercel defaults to
+    // `max-age=0, must-revalidate`. File names are versioned instead
+    // (e.g. space-720.mp4) — rename a file when its content changes.
+    const longCache = [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }];
+    return [
+      { source: '/video/:file*', headers: longCache },
+      { source: '/rockets/:file*', headers: longCache },
+    ];
+  },
   async redirects() {
     return [
       { source: '/launches/page/1', destination: '/launches', permanent: true },

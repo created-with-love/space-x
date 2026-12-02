@@ -67,23 +67,137 @@ body {
   color: var(--color-muted);
 }
 
-/* Rocket image drifts up as it scrolls through the viewport (no JS).
-   Replaces react-rellax-wrapper. */
-@media (prefers-reduced-motion: no-preference) {
-  @supports (animation-timeline: view()) {
-    .parallax {
-      animation: parallax linear both;
-      animation-timeline: view();
-    }
+/* ---------------------------------------------------------------------------
+   Rocket liftoff scene (see components/rocket-liftoff.tsx)
+
+   Progress p goes 0 → 1 while the pinned viewport is on screen ("contain"
+   range of the section). The rocket starts with its nose in view and rises
+   through and out of the top: it travels (75svh + its own height) over
+   200svh of scrolling, i.e. faster than the page — the liftoff feel.
+
+   Fallback path: --p is set from JS and everything is computed with calc().
+   Native path: the same motion as scroll-driven keyframes, which run on the
+   compositor and stay perfectly in sync with scrolling.
+   --------------------------------------------------------------------------- */
+.liftoff {
+  --p: 0;
+  view-timeline: --liftoff block;
+}
+
+.liftoff-stars {
+  background:
+    radial-gradient(1px 1px at 12% 18%, rgb(255 255 255 / 0.7), transparent),
+    radial-gradient(1px 1px at 78% 12%, rgb(255 255 255 / 0.5), transparent),
+    radial-gradient(1.5px 1.5px at 34% 64%, rgb(255 255 255 / 0.6), transparent),
+    radial-gradient(1px 1px at 88% 52%, rgb(255 255 255 / 0.5), transparent),
+    radial-gradient(1px 1px at 56% 32%, rgb(255 255 255 / 0.4), transparent),
+    radial-gradient(1.5px 1.5px at 6% 82%, rgb(255 255 255 / 0.5), transparent),
+    radial-gradient(1px 1px at 66% 88%, rgb(255 255 255 / 0.4), transparent),
+    radial-gradient(ellipse at 50% 120%, var(--color-space-800), var(--color-space-950) 70%);
+}
+
+.liftoff-rocket {
+  will-change: transform;
+  transform: translateY(calc(-25svh - var(--p) * (75svh + 100%)));
+}
+
+.liftoff-pad {
+  opacity: clamp(0, 1 - var(--p) * 5, 1);
+}
+
+.liftoff-hint {
+  opacity: clamp(0, 1 - var(--p) * 12, 1);
+}
+
+.liftoff-callout {
+  /* Fade in over the first 20% of its slice, out over the last 20%. */
+  --fade: calc((var(--to) - var(--from)) * 0.2);
+  opacity: clamp(
+    0,
+    min((var(--p) - var(--from)) / var(--fade), (var(--to) - var(--p)) / var(--fade)),
+    1
+  );
+}
+
+.liftoff-flame {
+  transform-origin: top center;
+  animation: flame-flicker 0.12s ease-in-out infinite alternate;
+}
+
+@keyframes flame-flicker {
+  from {
+    transform: scaleY(1) scaleX(1);
+    opacity: 0.9;
+  }
+  to {
+    transform: scaleY(1.08) scaleX(0.95);
+    opacity: 1;
   }
 }
 
-@keyframes parallax {
+@supports (animation-timeline: view()) {
+  .liftoff-rocket,
+  .liftoff-pad,
+  .liftoff-hint,
+  .liftoff-callout {
+    animation-timing-function: linear;
+    animation-fill-mode: both;
+    animation-timeline: --liftoff;
+  }
+
+  .liftoff-rocket {
+    transform: none;
+    animation-name: liftoff-rise;
+    animation-range: contain 0% contain 100%;
+  }
+
+  .liftoff-pad {
+    opacity: 1;
+    animation-name: fade-out;
+    animation-range: contain 0% contain 20%;
+  }
+
+  .liftoff-hint {
+    opacity: 1;
+    animation-name: fade-out;
+    animation-range: contain 0% contain 8%;
+  }
+
+  .liftoff-callout {
+    opacity: 0;
+    animation-name: callout;
+    animation-range: contain var(--from-pct) contain var(--to-pct);
+  }
+}
+
+@keyframes liftoff-rise {
   from {
-    transform: translateY(12%);
+    transform: translateY(-25svh);
   }
   to {
-    transform: translateY(-12%);
+    transform: translateY(calc(-100svh - 100%));
+  }
+}
+
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes callout {
+  0% {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  20%,
+  80% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-24px);
   }
 }
 

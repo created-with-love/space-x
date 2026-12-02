@@ -15,12 +15,20 @@ const PLACEHOLDER_ID = '00000000-0000-0000-0000-000000000000';
 // Prerender only the most recent launch (its data is already cached by the
 // launches list); every other launch is generated on first visit (ISR).
 export async function generateStaticParams() {
-  const { results } = await getLaunches(1);
-  return [{ id: results[0]?.id ?? PLACEHOLDER_ID }];
+  try {
+    const { results } = await getLaunches(1);
+    return [{ id: results[0]?.id ?? PLACEHOLDER_ID }];
+  } catch {
+    // A flaky API must not fail the build: fall back to on-demand ISR only.
+    return [{ id: PLACEHOLDER_ID }];
+  }
 }
 
+/** The build-time placeholder id never reaches the (rate-limited) API. */
+const loadLaunch = (id: string) => (id === PLACEHOLDER_ID ? null : getLaunch(id));
+
 export async function generateMetadata({ params }: PageProps<'/launches/[id]'>): Promise<Metadata> {
-  const launch = await getLaunch((await params).id);
+  const launch = await loadLaunch((await params).id);
   if (!launch) return { title: 'Launch not found' };
   return {
     title: launch.mission?.name ?? launch.name,
@@ -38,7 +46,7 @@ export default function LaunchPage({ params }: PageProps<'/launches/[id]'>) {
 }
 
 async function LaunchContent({ params }: Pick<PageProps<'/launches/[id]'>, 'params'>) {
-  const launch = await getLaunch((await params).id);
+  const launch = await loadLaunch((await params).id);
   if (!launch) notFound();
 
   const title = launch.mission?.name ?? launch.name;

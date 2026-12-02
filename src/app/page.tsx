@@ -5,14 +5,8 @@ import { Suspense } from 'react';
 import { Countdown } from '@/components/countdown';
 import { LaunchCard, LaunchGridSkeleton } from '@/components/launch-card';
 import { SectionBoundary } from '@/components/section-boundary';
-import {
-  ButtonLink,
-  SectionHeading,
-  Skeleton,
-  Stat,
-  StatusBadge,
-  VideoBackdrop,
-} from '@/components/ui';
+import { ButtonLink, SectionHeading, Skeleton, Stat, StatusBadge } from '@/components/ui';
+import { VideoBackdrop } from '@/components/video-backdrop';
 import { getAgency, getLaunches, getNextLaunch } from '@/lib/data';
 import { formatDateTime, formatNumber, percent } from '@/lib/format';
 import { ROCKETS } from '@/lib/rockets';
@@ -21,7 +15,7 @@ export default function HomePage() {
   return (
     <>
       <section className="relative isolate flex min-h-[92svh] items-end pt-24 pb-16 sm:pb-24">
-        <VideoBackdrop src="/video/space.mp4" poster="/video/space.jpg" />
+        <VideoBackdrop name="space" priority />
         <div className="container-page animate-fade-up">
           <p className="eyebrow text-white/70">Rockets · Launches · Missions</p>
           <h1 className="mt-4 max-w-3xl text-5xl leading-[1.05] font-semibold tracking-tight text-white sm:text-7xl">
