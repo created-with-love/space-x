@@ -1,68 +1,70 @@
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+# SpaceX Explorer
 
-## Available Scripts
+An unofficial fan site about SpaceX rockets and launch history: specs and flight records for
+Falcon 1, Falcon 9, Falcon Heavy and Starship, plus a paginated archive of every past launch with
+mission details and webcasts.
 
-In the project directory, you can run:
+## Stack
 
-### `npm start`
+- **Next.js 16** (App Router, Cache Components / Partial Prerendering, Turbopack)
+- **React 19**, **TypeScript**
+- **Tailwind CSS v4**
+- Data: [Launch Library 2](https://thespacedevs.com/llapi) by The Space Devs
 
-Runs the app in the development mode.<br />
-Open [http://localhost:3000](http://localhost:3000) to view it in the browser.
+## Getting started
 
-The page will reload if you make edits.<br />
-You will also see any lint errors in the console.
+```bash
+npm install
+npm run dev        # http://localhost:3000
+```
 
-### `npm test`
+Other scripts:
 
-Launches the test runner in the interactive watch mode.<br />
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+| Script           | What it does                        |
+| ---------------- | ----------------------------------- |
+| `npm run build`  | Production build                    |
+| `npm start`      | Serve the production build          |
+| `npm run check`  | Typecheck + ESLint + Prettier check |
+| `npm run format` | Format everything with Prettier     |
 
-### `npm run build`
+See [`.env.example`](.env.example) for optional environment variables.
 
-Builds the app for production to the `build` folder.<br />
-It correctly bundles React in production mode and optimizes the build for the best performance.
+## Data & caching
 
-The build is minified and the filenames include the hashes.<br />
-Your app is ready to be deployed!
+The original r/SpaceX API (`api.spacexdata.com`) the project was built on has been shut down,
+which is why the old version rendered empty pages. Data now comes from Launch Library 2.
 
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
+LL2's free tier allows **~15 requests per hour per IP**, so the app is built around caching:
 
-### `npm run eject`
+- All API calls live in [`src/lib/data.ts`](src/lib/data.ts) as `'use cache'` functions with an
+  explicit `cacheLife` (company/latest launches: hours; older pages and finished launches: days).
+- Every route is prerendered: `/`, `/launches` and `/rockets/*` at build time, and
+  `/launches/page/[n]` and `/launches/[id]` incrementally on first visit (ISR). Pagination is a path
+  segment rather than `?page=` precisely so that each page can be ISR-cached.
+- Company info and all rocket specs come from a single request (the agency endpoint includes the
+  launcher list). Rocket launch stats are aggregated across every variant of a family.
+- Invalid launch ids are rejected before hitting the API.
+- In development the unthrottled `lldev` mirror is used by default (its data is a bit stale).
 
-**Note: this is a one-way operation. Once you `eject`, you can’t go back!**
+A full production build makes about 3–4 API requests.
 
-If you aren’t satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
+## Project structure
 
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you’re on your own.
+```
+src/
+  app/                 routes (home, rockets/[slug], launches, launches/page/[page], launches/[id])
+  components/          UI components (header, footer, cards, YouTube facade, countdown…)
+  lib/
+    ll2/               typed Launch Library 2 client
+    data.ts            cached data access
+    rockets.ts         static rocket catalogue (nav, media, LL2 config ids)
+    format.ts          number/date formatting (UTC, hydration-safe)
+public/
+  video/               720p background loops + poster frames
+  rockets/             rocket renders
+```
 
-You don’t have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn’t feel obligated to use this feature. However we understand that this tool wouldn’t be useful if you couldn’t customize it when you are ready for it.
+## Deployment
 
-## Learn More
-
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
-
-To learn React, check out the [React documentation](https://reactjs.org/).
-
-### Code Splitting
-
-This section has moved here: https://facebook.github.io/create-react-app/docs/code-splitting
-
-### Analyzing the Bundle Size
-
-This section has moved here: https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size
-
-### Making a Progressive Web App
-
-This section has moved here: https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app
-
-### Advanced Configuration
-
-This section has moved here: https://facebook.github.io/create-react-app/docs/advanced-configuration
-
-### Deployment
-
-This section has moved here: https://facebook.github.io/create-react-app/docs/deployment
-
-### `npm run build` fails to minify
-
-This section has moved here: https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify
+Designed for Vercel (zero config). Set `NEXT_PUBLIC_SITE_URL` to the production URL, and
+optionally `LL2_API_TOKEN` for a higher API rate limit.
