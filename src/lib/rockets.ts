@@ -12,9 +12,11 @@ export interface RocketMeta {
   configId: number;
   tagline: string;
   image: { src: string; width: number; height: number };
-  video: string;
-  poster: string;
+  /** Background loop in public/video: `<name>-720.mp4`, `<name>-540.mp4`, `<name>-poster.jpg`. */
+  backdrop: BackdropName;
 }
+
+export type BackdropName = 'earth' | 'mars' | 'moon' | 'space';
 
 export const ROCKETS = [
   {
@@ -23,8 +25,7 @@ export const ROCKETS = [
     configId: 133,
     tagline: 'The first privately developed liquid-fuel rocket to reach orbit.',
     image: { src: '/rockets/falcon-1.png', width: 281, height: 2000 },
-    video: '/video/moon.mp4',
-    poster: '/video/moon.jpg',
+    backdrop: 'moon',
   },
   {
     slug: 'falcon-9',
@@ -32,8 +33,7 @@ export const ROCKETS = [
     configId: 164,
     tagline: 'The world’s first orbital-class reusable rocket.',
     image: { src: '/rockets/falcon-9.png', width: 153, height: 2000 },
-    video: '/video/earth.mp4',
-    poster: '/video/earth.jpg',
+    backdrop: 'earth',
   },
   {
     slug: 'falcon-heavy',
@@ -41,8 +41,7 @@ export const ROCKETS = [
     configId: 161,
     tagline: 'Three Falcon 9 cores, 27 engines, one of the most capable rockets flying.',
     image: { src: '/rockets/falcon-heavy.png', width: 338, height: 2000 },
-    video: '/video/mars.mp4',
-    poster: '/video/mars.jpg',
+    backdrop: 'mars',
   },
   {
     slug: 'starship',
@@ -50,8 +49,7 @@ export const ROCKETS = [
     configId: 522,
     tagline: 'A fully reusable system built to carry crew and cargo to the Moon and Mars.',
     image: { src: '/rockets/starship.png', width: 329, height: 2000 },
-    video: '/video/space.mp4',
-    poster: '/video/space.jpg',
+    backdrop: 'space',
   },
 ] as const satisfies readonly RocketMeta[];
 

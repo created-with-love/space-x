@@ -1,11 +1,12 @@
 import type { Metadata } from 'next';
-import Image from 'next/image';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Suspense, type ReactNode } from 'react';
 
 import { SectionBoundary } from '@/components/section-boundary';
-import { Skeleton, Stat, VideoBackdrop } from '@/components/ui';
+import { RocketLiftoff, type LiftoffCallout } from '@/components/rocket-liftoff';
+import { Skeleton, Stat } from '@/components/ui';
+import { VideoBackdrop } from '@/components/video-backdrop';
 import { getRocket, type Rocket } from '@/lib/data';
 import { formatDate, formatNumber, formatUsd, kgToLb, metersToFeet, percent } from '@/lib/format';
 import { getRocketMeta, ROCKETS } from '@/lib/rockets';
@@ -51,7 +52,7 @@ async function RocketView({ params }: Pick<PageProps<'/rockets/[slug]'>, 'params
   return (
     <>
       <section className="relative isolate flex min-h-[70svh] items-end pt-24 pb-14">
-        <VideoBackdrop src={meta.video} poster={meta.poster} />
+        <VideoBackdrop name={meta.backdrop} priority />
         <div className="container-page animate-fade-up">
           <p className="eyebrow text-white/70">Rocket</p>
           <h1 className="mt-3 text-5xl font-semibold tracking-tight text-white sm:text-7xl">
@@ -99,71 +100,99 @@ async function RocketDetails({ slug }: { slug: string }) {
   const { config, stats, meta } = rocket;
 
   return (
-    <div className="container-page grid gap-12 py-20 lg:grid-cols-[1fr_auto_1fr] lg:gap-16">
-      <div className="space-y-12">
-        <section>
-          <h2 className="eyebrow">Overview</h2>
-          <p className="mt-4 text-lg leading-relaxed text-white/80">{config.description}</p>
-          <div className="mt-6 flex flex-wrap gap-2 text-sm">
-            <Pill>{config.active ? 'Active' : 'Retired'}</Pill>
-            {config.reusable && <Pill>Reusable</Pill>}
-            {config.full_name !== meta.name && <Pill>{config.full_name}</Pill>}
-          </div>
-          {config.wiki_url && (
-            <a
-              href={config.wiki_url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-accent mt-6 inline-block text-sm font-medium hover:text-white"
-            >
-              Read more on Wikipedia ↗
-            </a>
-          )}
-        </section>
+    <>
+      <RocketLiftoff name={meta.name} image={meta.image} callouts={liftoffCallouts(rocket)} />
+      <div className="container-page grid gap-12 py-20 lg:grid-cols-2 lg:gap-20">
+        <div className="space-y-12">
+          <section>
+            <h2 className="eyebrow">Overview</h2>
+            <p className="mt-4 text-lg leading-relaxed text-white/80">{config.description}</p>
+            <div className="mt-6 flex flex-wrap gap-2 text-sm">
+              <Pill>{config.active ? 'Active' : 'Retired'}</Pill>
+              {config.reusable && <Pill>Reusable</Pill>}
+              {config.full_name !== meta.name && <Pill>{config.full_name}</Pill>}
+            </div>
+            {config.wiki_url && (
+              <a
+                href={config.wiki_url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-accent mt-6 inline-block text-sm font-medium hover:text-white"
+              >
+                Read more on Wikipedia ↗
+              </a>
+            )}
+          </section>
+
+          <section>
+            <h2 className="eyebrow mb-4">Flight record</h2>
+            <dl className="grid grid-cols-2 gap-4">
+              <Stat label="Launches" value={formatNumber(stats.launches)} />
+              <Stat
+                label="Success rate"
+                value={percent(stats.successes, stats.launches)}
+                hint={`${stats.failures} failed`}
+              />
+              {stats.landingAttempts > 0 && (
+                <Stat
+                  label="Landings"
+                  value={formatNumber(stats.landings)}
+                  hint={`of ${formatNumber(stats.landingAttempts)} attempts`}
+                />
+              )}
+              {stats.firstFlight && (
+                <Stat
+                  label="First flight"
+                  value={stats.firstFlight.slice(0, 4)}
+                  hint={formatDate(stats.firstFlight)}
+                />
+              )}
+            </dl>
+          </section>
+        </div>
 
         <section>
-          <h2 className="eyebrow mb-4">Flight record</h2>
-          <dl className="grid grid-cols-2 gap-4">
-            <Stat label="Launches" value={formatNumber(stats.launches)} />
-            <Stat
-              label="Success rate"
-              value={percent(stats.successes, stats.launches)}
-              hint={`${stats.failures} failed`}
-            />
-            {stats.landingAttempts > 0 && (
-              <Stat
-                label="Landings"
-                value={formatNumber(stats.landings)}
-                hint={`of ${formatNumber(stats.landingAttempts)} attempts`}
-              />
-            )}
-            {stats.firstFlight && (
-              <Stat
-                label="First flight"
-                value={stats.firstFlight.slice(0, 4)}
-                hint={formatDate(stats.firstFlight)}
-              />
-            )}
-          </dl>
+          <h2 className="eyebrow mb-4">Specifications</h2>
+          <SpecTable rocket={rocket} />
         </section>
       </div>
-
-      <div className="relative mx-auto hidden h-[38rem] w-28 lg:block" aria-hidden="true">
-        <Image
-          src={meta.image.src}
-          alt=""
-          fill
-          sizes="112px"
-          className="parallax object-contain drop-shadow-[0_0_40px_rgba(124,196,255,0.15)]"
-        />
-      </div>
-
-      <section>
-        <h2 className="eyebrow mb-4">Specifications</h2>
-        <SpecTable rocket={rocket} />
-      </section>
-    </div>
+    </>
   );
+}
+
+/** The headline numbers that fade in during the liftoff scene. */
+function liftoffCallouts({ config: c, stats }: Rocket): LiftoffCallout[] {
+  const items: (LiftoffCallout | null)[] = [
+    c.length
+      ? {
+          label: 'Height',
+          value: `${c.length} m`,
+          detail: `${metersToFeet(c.length).toFixed(0)} ft tall`,
+        }
+      : null,
+    c.to_thrust
+      ? {
+          label: 'Thrust at liftoff',
+          value: `${formatNumber(c.to_thrust)} kN`,
+          detail: `${formatNumber(c.to_thrust * 224.809)} lbf`,
+        }
+      : null,
+    c.leo_capacity
+      ? {
+          label: 'Payload to LEO',
+          value: `${formatNumber(c.leo_capacity)} kg`,
+          detail: `${formatNumber(kgToLb(c.leo_capacity))} lb`,
+        }
+      : null,
+    stats.launches
+      ? {
+          label: 'Launches',
+          value: formatNumber(stats.launches),
+          detail: `${percent(stats.successes, stats.launches)} success rate`,
+        }
+      : null,
+  ];
+  return items.filter((x): x is LiftoffCallout => x !== null);
 }
 
 function SpecTable({ rocket: { config } }: { rocket: Rocket }) {

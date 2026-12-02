@@ -41,10 +41,7 @@ export async function ll2<T>(path: string, query: Query = {}): Promise<T | null>
     headers.Authorization = `Token ${process.env.LL2_API_TOKEN}`;
   }
 
-  const res = await fetch(url, {
-    headers,
-    signal: AbortSignal.timeout(15_000),
-  });
+  const res = await fetchWithRetry(url, headers);
 
   if (res.status === 404) return null;
   if (res.status === 429) {
@@ -54,4 +51,23 @@ export async function ll2<T>(path: string, query: Query = {}): Promise<T | null>
     throw new ApiError(`Launch Library request failed: ${res.status}`, res.status);
   }
   return (await res.json()) as T;
+}
+
+const TIMEOUT_MS = 30_000;
+
+/**
+ * The API is occasionally slow (5–20 s) or briefly unavailable. Retry once on
+ * network errors, timeouts and 5xx — but never on 429, since a retry would only
+ * burn more of the hourly quota.
+ */
+async function fetchWithRetry(url: URL, headers: HeadersInit, attempt = 1): Promise<Response> {
+  const retryable = attempt < 2;
+  try {
+    const res = await fetch(url, { headers, signal: AbortSignal.timeout(TIMEOUT_MS) });
+    if (res.status >= 500 && retryable) return fetchWithRetry(url, headers, attempt + 1);
+    return res;
+  } catch (error) {
+    if (retryable) return fetchWithRetry(url, headers, attempt + 1);
+    throw new ApiError(`Launch Library unreachable: ${(error as Error).message}`, 503);
+  }
 }

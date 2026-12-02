@@ -3,25 +3,6 @@ import type { ReactNode } from 'react';
 
 import type { LaunchStatus } from '@/lib/ll2/types';
 
-/** Full-bleed looping background video with a poster for instant paint. */
-export function VideoBackdrop({ src, poster }: { src: string; poster: string }) {
-  return (
-    <div aria-hidden="true" className="absolute inset-0 -z-10 overflow-hidden">
-      <video
-        className="size-full object-cover opacity-60"
-        src={src}
-        poster={poster}
-        autoPlay
-        loop
-        muted
-        playsInline
-        preload="metadata"
-      />
-      <div className="from-space-950/40 via-space-950/30 to-space-950 absolute inset-0 bg-gradient-to-b" />
-    </div>
-  );
-}
-
 const STATUS_STYLES: Record<string, string> = {
   Success: 'bg-success/10 text-success ring-success/30',
   Failure: 'bg-danger/10 text-danger ring-danger/30',
